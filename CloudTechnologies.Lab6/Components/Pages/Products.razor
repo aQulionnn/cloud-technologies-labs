@@ -1,0 +1,260 @@
+﻿@page "/products"
+@using CloudTechnologies.Lab6.Models
+@using CloudTechnologies.Lab6.Services
+@inject ProductService ProductService
+
+<PageTitle>Products</PageTitle>
+
+<RadzenStack Gap="1.5rem">
+    <RadzenStack Orientation="Orientation.Horizontal"
+                 AlignItems="AlignItems.Center"
+                 JustifyContent="JustifyContent.SpaceBetween">
+        <div>
+            <RadzenText Text="Products" TextStyle="TextStyle.H4" />
+            <RadzenText Text="Manage your product inventory"
+                        TextStyle="TextStyle.Body2"
+                        class="rz-text-secondary" />
+        </div>
+
+        <RadzenButton Text="Add product"
+                      Icon="add"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Click="@CreateProduct" />
+    </RadzenStack>
+
+    <RadzenCard>
+        <RadzenStack Gap="1rem">
+            <RadzenRow Gap="1rem">
+                <RadzenColumn Size="12" SizeMD="6">
+                    <RadzenTextBox @bind-Value="_search"
+                                   Placeholder="Search products..."
+                                   Style="width: 100%" />
+                </RadzenColumn>
+
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenDropDown TValue="ProductCategory?"
+                                    Data="@_categories"
+                                    @bind-Value="_category"
+                                    Placeholder="All categories"
+                                    AllowClear="true"
+                                    Style="width: 100%" />
+                </RadzenColumn>
+
+                <RadzenColumn Size="12" SizeMD="2">
+                    <RadzenButton Text="Search"
+                                  Icon="search"
+                                  Click="@LoadProducts"
+                                  ButtonStyle="ButtonStyle.Secondary"
+                                  Style="width: 100%" />
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenStack>
+    </RadzenCard>
+
+    @if (_selectedProduct is not null)
+    {
+        <RadzenCard>
+            <RadzenStack Gap="1rem">
+                <RadzenText Text="@(_selectedProduct.Id == 0 ? "New product" : "Edit product")"
+                            TextStyle="TextStyle.H5" />
+
+                <RadzenTemplateForm TItem="Product"
+                                    Data="@_selectedProduct"
+                                    Submit="@SaveProduct">
+                    <RadzenStack Gap="1rem">
+                        <RadzenFormField Text="Name" Variant="Variant.Outlined">
+                            <RadzenTextBox @bind-Value="_selectedProduct.Name"
+                                           Style="width: 100%" />
+                        </RadzenFormField>
+
+                        <RadzenFormField Text="Description" Variant="Variant.Outlined">
+                            <RadzenTextArea @bind-Value="_selectedProduct.Description"
+                                            Style="width: 100%" />
+                        </RadzenFormField>
+
+                        <RadzenFormField Text="Category" Variant="Variant.Outlined">
+                            <RadzenDropDown TValue="ProductCategory?"
+                                            Data="@_categories"
+                                            @bind-Value="_selectedProduct.Category"
+                                            Placeholder="Select category"
+                                            AllowClear="true"
+                                            Style="width: 100%" />
+                        </RadzenFormField>
+
+                        <RadzenRow Gap="1rem">
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenFormField Text="Price" Variant="Variant.Outlined">
+                                    <RadzenNumeric TValue="decimal?"
+                                                   @bind-Value="_selectedProduct.Price"
+                                                   Min="0"
+                                                   Style="width: 100%" />
+                                </RadzenFormField>
+                            </RadzenColumn>
+
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenFormField Text="Quantity" Variant="Variant.Outlined">
+                                    <RadzenNumeric TValue="int?"
+                                                   @bind-Value="_selectedProduct.Quantity"
+                                                   Min="0"
+                                                   Style="width: 100%" />
+                                </RadzenFormField>
+                            </RadzenColumn>
+                        </RadzenRow>
+
+                        <RadzenStack Orientation="Orientation.Horizontal"
+                                     JustifyContent="JustifyContent.End"
+                                     Gap="0.5rem">
+                            <RadzenButton Text="Cancel"
+                                          ButtonStyle="ButtonStyle.Light"
+                                          Click="@CancelEdit" />
+
+                            <RadzenButton Text="Save"
+                                          Icon="save"
+                                          ButtonType="ButtonType.Submit" />
+                        </RadzenStack>
+                    </RadzenStack>
+                </RadzenTemplateForm>
+            </RadzenStack>
+        </RadzenCard>
+    }
+
+    <RadzenCard>
+        <RadzenDataGrid Data="@_products"
+                        TItem="Product"
+                        AllowPaging="true"
+                        PageSize="10"
+                        AllowSorting="true"
+                        EmptyText="No products found">
+            <Columns>
+                <RadzenDataGridColumn TItem="Product"
+                                      Property="Name"
+                                      Title="Product" />
+
+                <RadzenDataGridColumn TItem="Product"
+                                      Property="Category"
+                                      Title="Category" />
+
+                <RadzenDataGridColumn TItem="Product"
+                                      Property="Price"
+                                      Title="Price"
+                                      FormatString="{0:C2}" />
+
+                <RadzenDataGridColumn TItem="Product"
+                                      Property="Quantity"
+                                      Title="Quantity" />
+
+                <RadzenDataGridColumn TItem="Product"
+                                      Title="Actions"
+                                      Sortable="false"
+                                      Filterable="false">
+                    <Template Context="product">
+                        <RadzenStack Orientation="Orientation.Horizontal"
+                                     Gap="0.5rem">
+                            <RadzenButton Icon="visibility"
+                                          Size="ButtonSize.Small"
+                                          ButtonStyle="ButtonStyle.Info"
+                                          Click="@(() => ViewProduct(product.Id))" />
+
+                            <RadzenButton Icon="edit"
+                                          Size="ButtonSize.Small"
+                                          ButtonStyle="ButtonStyle.Warning"
+                                          Click="@(() => EditProduct(product))" />
+
+                            <RadzenButton Icon="delete"
+                                          Size="ButtonSize.Small"
+                                          ButtonStyle="ButtonStyle.Danger"
+                                          Click="@(() => DeleteProduct(product.Id))" />
+                        </RadzenStack>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+
+    @if (_viewedProduct is not null)
+    {
+        <RadzenCard>
+            <RadzenStack Gap="0.5rem">
+                <RadzenText Text="Product details" TextStyle="TextStyle.H5" />
+                <RadzenText Text="@($"Name: {_viewedProduct.Name}")" />
+                <RadzenText Text="@($"Description: {_viewedProduct.Description}")" />
+                <RadzenText Text="@($"Category: {_viewedProduct.Category}")" />
+                <RadzenText Text="@($"Price: {_viewedProduct.Price:C2}")" />
+                <RadzenText Text="@($"Quantity: {_viewedProduct.Quantity}")" />
+
+                <RadzenButton Text="Close"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => _viewedProduct = null)" />
+            </RadzenStack>
+        </RadzenCard>
+    }
+</RadzenStack>
+
+@code {
+    private List<Product> _products = [];
+    private readonly ProductCategory[] _categories = Enum.GetValues<ProductCategory>();
+
+    private Product? _selectedProduct;
+    private Product? _viewedProduct;
+
+    private string _search = "";
+    private ProductCategory? _category;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        _products = await ProductService.SearchAsync(_search, _category);
+    }
+
+    private void CreateProduct()
+    {
+        _selectedProduct = new Product();
+    }
+
+    private void EditProduct(Product product)
+    {
+        _selectedProduct = new Product
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            Category = product.Category,
+            Price = product.Price,
+            Quantity = product.Quantity
+        };
+    }
+
+    private async Task SaveProduct()
+    {
+        if (_selectedProduct is null)
+            return;
+
+        if (_selectedProduct.Id == 0)
+            await ProductService.AddAsync(_selectedProduct);
+        else
+            await ProductService.UpdateAsync(_selectedProduct);
+
+        _selectedProduct = null;
+        await LoadProducts();
+    }
+
+    private async Task DeleteProduct(int id)
+    {
+        await ProductService.DeleteAsync(id);
+        await LoadProducts();
+    }
+
+    private async Task ViewProduct(int id)
+    {
+        _viewedProduct = await ProductService.GetByIdAsync(id);
+    }
+
+    private void CancelEdit()
+    {
+        _selectedProduct = null;
+    }
+}

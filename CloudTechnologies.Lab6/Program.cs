@@ -1,8 +1,18 @@
 using System.Globalization;
 using CloudTechnologies.Lab6.Components;
+using CloudTechnologies.Lab6.Data;
+using CloudTechnologies.Lab6.Services;
+using Microsoft.EntityFrameworkCore;
 using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddScoped<ProductService>();
+
+builder.Services.AddDbContextFactory<AppDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    ));
 
 builder.Services.AddRadzenComponents();
 var culture = CultureInfo.InvariantCulture;
